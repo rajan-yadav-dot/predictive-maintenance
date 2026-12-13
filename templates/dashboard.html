@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predictive Maintenance Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+ body{font-family:system-ui,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}
+ header{padding:14px 18px;background:#1e293b}
+ h1{margin:0;font-size:18px}
+ .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:12px}
+ .card{background:#1e293b;border-radius:10px;padding:12px}
+ .card small{color:#94a3b8}.card b{display:block;font-size:22px;margin-top:4px}
+ .status{font-size:20px;font-weight:700}
+ .ok{color:#22c55e}.bad{color:#ef4444}
+ .box{margin:0 12px 12px;background:#1e293b;border-radius:10px;padding:12px}
+ li{font-size:13px;margin:4px 0;color:#fca5a5}
+</style></head><body>
+<header><h1>Predictive Maintenance - Live Dashboard</h1></header>
+<div class="grid" id="cards"></div>
+<div class="box"><div id="status" class="status ok">Machine OK</div>
+ <small>Alert threshold: {{ threshold }}</small></div>
+<div class="box"><canvas id="probChart" height="110"></canvas></div>
+<div class="box"><canvas id="sensorChart" height="140"></canvas></div>
+<div class="box"><b>Alerts</b><ul id="alerts"><li style="color:#94a3b8">No alerts yet</li></ul></div>
+<script>
+const TH={{ threshold }};
+const colors=["#f97316","#38bdf8","#a78bfa","#22c55e","#eab308"];
+const probChart=new Chart(document.getElementById('probChart'),{type:'line',
+ data:{labels:[],datasets:[{label:'Failure probability',data:[],borderColor:'#ef4444',tension:.3,pointRadius:0},
+ {label:'Threshold',data:[],borderColor:'#94a3b8',borderDash:[6,6],pointRadius:0}]},
+ options:{animation:false,scales:{y:{min:0,max:1}}}});
+let sensorChart=null;
+async function tick(){
+ const d=await (await fetch('/api/data')).json();
+ const r=d.readings; if(!r.length) return;
+ const last=r[r.length-1];
+ document.getElementById('cards').innerHTML=d.features.map(f=>
+  `<div class="card"><small>${f}</small><b>${last[f]==null?'missing':last[f].toFixed(1)}</b></div>`).join('')+
+  `<div class="card"><small>failure prob</small><b>${last.prob}</b></div>`;
+ const st=document.getElementById('status');
+ const bad=last.prob>=TH;
+ st.textContent=bad?'FAILURE RISK - ALERT':'Machine OK'; st.className='status '+(bad?'bad':'ok');
+ probChart.data.labels=r.map(x=>x.ts);
+ probChart.data.datasets[0].data=r.map(x=>x.prob);
+ probChart.data.datasets[1].data=r.map(()=>TH);
+ probChart.update();
+ if(!sensorChart){
+  sensorChart=new Chart(document.getElementById('sensorChart'),{type:'line',
+   data:{labels:[],datasets:d.features.map((f,i)=>({label:f,data:[],borderColor:colors[i],pointRadius:0,tension:.3,yAxisID:'y'+(f==='rpm'||f==='pressure'?'1':'')}))},
+   options:{animation:false,scales:{y:{position:'left'},y1:{position:'right',grid:{drawOnChartArea:false}}}}});
+ }
+ sensorChart.data.labels=r.map(x=>x.ts);
+ d.features.forEach((f,i)=>sensorChart.data.datasets[i].data=r.map(x=>x[f]));
+ sensorChart.update();
+ if(d.alerts.length) document.getElementById('alerts').innerHTML=d.alerts.map(a=>`<li>${a.time} - prob ${a.prob}</li>`).join('');
+}
+setInterval(tick,1000);tick();
+</script></body></html>

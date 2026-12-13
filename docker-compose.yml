@@ -1,0 +1,13 @@
+services:
+  dashboard:
+    build: .
+    ports: ["5000:5000"]
+    environment:
+      ALERT_THRESHOLD: "0.7"
+      # ALERT_WEBHOOK_URL: "https://webhook.site/your-id"
+      # USE_KAFKA: "1"
+      # KAFKA_BOOTSTRAP: "kafka:9092"
+  kafka:
+    profiles: ["kafka"]
+    image: apache/kafka:3.7.0
+    ports: ["9092:9092"]

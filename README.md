@@ -1,6 +1,6 @@
 # Predictive Maintenance Dashboard with Real-Time Alerts
 
-Name:** Rajan Yadav| Roll No:300 | Viva College, BSc IT
+**Name:** Rajan Yadav | **Roll No:** 300 | Viva College, BSc IT
 
 End-to-end solution: streaming sensor data -> ML failure prediction -> live dashboard -> alerts -> Docker.
 
